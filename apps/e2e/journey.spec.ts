@@ -188,6 +188,8 @@ test('temporary case survives a stream outage and the page handles expiry', asyn
   await page.context().clearCookies();
   await page.clock.fastForward(31 * 60 * 1000);
   await expect(page.getByText(/Your private demo has expired/)).toBeVisible();
+  // The API clock never moved. Restore client time before requesting a fresh TTL.
+  await page.clock.setSystemTime(new Date());
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(field).toBeVisible();
   expect(attempts).toBe(2);
