@@ -72,7 +72,7 @@ function Exchange({message, scenario}: {message: Message, scenario: Scenario}) {
     <p dir="auto">{message.text}</p>
     <div aria-live="polite" data-provider={message.provider}>
       {pending ? <strong><LoaderCircle className="spin" size={18}/>{message.status === 'queued' ? 'Queued…' : 'Drafting a reply…'}</strong> :
-      <><strong><Sparkles size={17}/>{message.provider === 'gemini' ? 'Gemini draft' : 'Simulated reply · AI unavailable'}</strong><p dir="auto">{message.reply}</p></>}
+      <><strong><Sparkles size={17}/>{message.provider === 'gemini' ? 'Gemini draft' : 'Simulated reply'}</strong>{message.reason && <small>{message.reason}</small>}<p dir="auto">{message.reply}</p></>}
     </div>
   </article>
 }
