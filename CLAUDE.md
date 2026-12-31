@@ -1,6 +1,6 @@
 # CLAUDE.md — PromptDesk
 
-Multi-tenant AI customer-support platform: admin SSO host, support-chat micro-frontend, Gemini chat generation, and JEV guideline decisions.
+Public demo of policy-guided support drafts on `gflab.dev`. The original multi-tenant platform (admin SSO, dual Postgres, JEV guidelines) stays in this repo for private development.
 
 Agent behavioral rules: see [AGENTS.md](./AGENTS.md). LLM policy reference (also used by Argus/Quizzeira): [docs/guardrails.md](./docs/guardrails.md).
 
@@ -8,11 +8,11 @@ Agent behavioral rules: see [AGENTS.md](./AGENTS.md). LLM policy reference (also
 
 | App | URL |
 | --- | --- |
-| Admin | https://promptdesk.gflab.dev |
-| Support | https://promptdesk-support.gflab.dev |
-| API | https://promptdesk-api.gflab.dev |
+| Public demo | https://promptdesk.gflab.dev |
+| Support inbox | https://promptdesk-support.gflab.dev |
+| API health | https://promptdesk-api.gflab.dev/health |
 
-The public demo uses apps/demo and apps/web/demo. See [Deployment](docs/DEPLOYMENT.md). The original NestJS and Prisma platform below is for private development.
+The live public demo uses `apps/demo` and `apps/web/demo`, Redis, and Gemini Flash-Lite. See [Deployment](docs/DEPLOYMENT.md). GET `https://promptdesk-api.gflab.dev/` returns 403 without an allowed Origin; the health check is `/health`. The original NestJS and Prisma platform below is for private development and is not on the live map.
 
 ## Layout
 
@@ -29,6 +29,8 @@ Multi-app repo (no root `package.json` — each app has its own lockfile):
 
 ## Architecture
 
+The live public demo is a separate Fastify + Redis + worker stack behind Caddy. The diagram below is the private platform.
+
 ```
 web (SSO) / support MFE
         │  Bearer opaque session
@@ -43,6 +45,7 @@ web (SSO) / support MFE
 
 ## Stack
 
+- Live public demo: Fastify, Redis, BullMQ, React/Vite, Gemini Flash-Lite, Caddy on the Hostinger VPS
 - NestJS, Prisma, Socket.IO, BullMQ, React/Vite, Node 22 in CI
 - Separate core/chat Postgres databases + Redis; Gemini-only generation, JEV guideline decisions
 - Prompts live in `apps/chat-worker/prompts/registry.yml` (not inline in code)

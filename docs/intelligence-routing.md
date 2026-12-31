@@ -1,5 +1,9 @@
 # Intelligence routing (PromptDesk)
 
+## Live public demo
+
+The live hosts on `gflab.dev` run the public demo. Chat drafts use Gemini only, model `gemini-3.5-flash-lite`. JEV is not on the live demo path. The private-platform contract below stays in this repo for local NestJS/JEV work.
+
 Canonical cross-app contract: infra [`docs/intelligence-routing.md`](../../infra/docs/intelligence-routing.md).
 Guardrails: [guardrails.md](./guardrails.md).
 
@@ -19,7 +23,7 @@ Guardrails: [guardrails.md](./guardrails.md).
 | `shadow` | Gemini/OpenAI | + JEV compare log — holdout only |
 | `active` | **JEV** | No LLM validator |
 
-Unset → `active` when `JEV_API_KEY` present, else `off`. Never leave production on `shadow`.
+Unset → `active` when `JEV_API_KEY` present, else `off`. Never leave the private-platform production profile on `shadow`. The live public demo does not use JEV.
 
 Panel secret: `JEV_API_KEY` (never reuse the Quizzeira or Argus key).
 JEV hits `JEV_BASE_URL` direct. Gemini hits the public API.
