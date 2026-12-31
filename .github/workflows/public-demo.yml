@@ -28,3 +28,15 @@ jobs:
       - run: npm ci && npm run typecheck
         working-directory: apps/e2e
       - run: RELEASE=ci docker compose -f deploy/compose.prod.yml config -q
+      - name: Exercise the anonymous workflow without a provider key
+        env:
+          NODE_ENV: development
+          REDIS_URL: redis://127.0.0.1:6379/1
+          LLM_DAILY_BUDGET: "0"
+        run: |
+          node apps/demo/dist/worker.js &
+          node apps/demo/dist/api.js &
+          npm --prefix apps/web run dev:demo &
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/health
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 1 http://localhost:8080/demo.html > /dev/null
+          npm --prefix apps/e2e test
