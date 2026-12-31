@@ -1,0 +1,27 @@
+
+promptdesk.gflab.dev, promptdesk-support.gflab.dev {
+    encode zstd gzip
+    header {
+        Content-Security-Policy "default-src 'self'; connect-src 'self' https://promptdesk-api.gflab.dev; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Strict-Transport-Security "max-age=31536000"
+    }
+    handle /assets/* {
+        header Cache-Control "public, max-age=31536000, immutable"
+        reverse_proxy promptdesk-web:8080
+    }
+    handle {
+        header Cache-Control no-cache
+        rewrite * /demo.html
+        reverse_proxy promptdesk-web:8080
+    }
+}
+
+promptdesk-api.gflab.dev {
+    header Strict-Transport-Security "max-age=31536000"
+    reverse_proxy promptdesk-api:3000 {
+        header_up X-Real-IP {remote_host}
+    }
+}

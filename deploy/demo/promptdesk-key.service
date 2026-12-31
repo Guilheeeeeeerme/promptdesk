@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare PromptDesk worker credential
+Before=docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+LoadCredentialEncrypted=gemini:/etc/promptdesk/gemini.cred
+RuntimeDirectory=promptdesk
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/install -o root -g 1000 -m 0440 %d/gemini /run/promptdesk/gemini
+[Install]
+WantedBy=multi-user.target
