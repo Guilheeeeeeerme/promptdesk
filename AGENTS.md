@@ -11,7 +11,7 @@ Coding-agent rules for this repository.
 ## Scope
 
 - Work inside `apps/` and `docs/` in this repo.
-- Production backend Compose and GitHub Actions live here: `.github/workflows/deploy.yml` builds GHCR images and triggers the existing Dokploy stack from `deploy/compose.prod.yml`. Frontends publish to Cloudflare Pages through `.github/workflows/pages.yml`. Infra owns the VPS and shared host operations; do not introduce a second application deploy path.
+- Public demo operations use .github/workflows/public-demo.yml and deploy/compose.prod.yml. See docs/DEPLOYMENT.md. Keep private platform credentials and administrative routes out of the demo.
 - Prefer the smallest sufficient change. Avoid broad refactors and full-matrix test runs unless asked.
 
 ## Hard rules

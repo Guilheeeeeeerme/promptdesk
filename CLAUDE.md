@@ -8,11 +8,11 @@ Agent behavioral rules: see [AGENTS.md](./AGENTS.md). LLM policy reference (also
 
 | App | URL |
 | --- | --- |
-| Admin | https://app.promptdesk.ferredemo.dev |
-| Support | https://support.promptdesk.ferredemo.dev |
-| API | https://api.promptdesk.ferredemo.dev |
+| Admin | https://promptdesk.gflab.dev |
+| Support | https://promptdesk-support.gflab.dev |
+| API | https://promptdesk-api.gflab.dev |
 
-Production backend deploys use this repo's `Deploy` workflow → GHCR → existing Dokploy Compose stack. The production Postgres container holds separate core/chat databases and roles (`promptdesk` / `promptdesk_chat`); keep them distinct. Frontends use Cloudflare Pages through this repo's `Pages` workflow. Infra owns VPS operations. Local Compose uses its own Docker Postgres pair. PromptDesk never uses Supabase. Step-by-step: [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+The public demo uses apps/demo and apps/web/demo. See [Deployment](docs/DEPLOYMENT.md). The original NestJS and Prisma platform below is for private development.
 
 ## Layout
 
@@ -56,7 +56,7 @@ docker compose up --build
 # or: scripts/up.sh
 ```
 
-**DB:** local = Compose pair (`.env.local.docker`); prod = existing Dokploy Postgres container with separate databases/roles. No remote tunnel. Typical ports: web `:8080`, support `:8081`, API `:3000`. Prod Redis uses DB `/0`.
+**DB:** private development uses separate PostgreSQL core and chat databases. The public demo uses a versioned scenario catalog and temporary Redis sessions.
 
 ## Commands
 
@@ -75,7 +75,7 @@ npm test
 # oxlint via each app's package scripts
 ```
 
-CI pre-deploy (`.github/workflows/deploy.yml`): install and run tests for API and worker, then build both images and smoke-test dual-schema migrations and `/version` before the Dokploy webhook.
+CI: see .github/workflows/public-demo.yml.
 
 Seeds: `seed` / `seed:platform` / `seed:demo` under `apps/api`.
 

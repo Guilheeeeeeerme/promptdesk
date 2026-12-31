@@ -1,70 +1,33 @@
-# PromptDesk — deployment
+# Operating the public demo
 
-PromptDesk owns its application deployment workflows. The NestJS API and BullMQ
-chat-worker run in the existing Hostinger VPS Dokploy stack. The admin and support
-SPAs run on Cloudflare Pages. Infra owns host operations, not an additional
-PromptDesk release pipeline. PromptDesk does not use Supabase.
+The production target is a single Hostinger VPS with Docker Compose and a shared Caddy edge. The public runtime uses no PostgreSQL credentials. Never expose the legacy seed login, management API or queue ports. Keep the existing private core and chat schemas separate.
 
-## What runs where
+## Bootstrap
 
-| Place | What |
-| --- | --- |
-| `.github/workflows/deploy.yml` | Backend tests, GHCR builds, Compose smoke, Dokploy webhook, release confirmation |
-| GHCR | `ghcr.io/guilheeeeeeerme/promptdesk/{api,chatworker}:<sha>` and moving `:production` tags |
-| VPS Dokploy stack | API, worker, Postgres 16 and Redis; `deploy/compose.prod.yml` |
-| Postgres | Separate core/chat databases and roles, `promptdesk` and `promptdesk_chat` |
-| `.github/workflows/pages.yml` | Builds and publishes `apps/web` and `apps/support` to production branch `main` |
-| Cloudflare Pages | Projects `promptdesk-app` and `promptdesk-support`, serving app/support custom domains |
-| Public API | `https://api.promptdesk.ferredemo.dev`, routed by the VPS edge |
+1. Use Linux with Docker Compose, systemd credentials and a Caddy edge on the external network named in [Compose](../deploy/compose.prod.yml). Adjust that network for a new host. Create /opt/promptdesk/releases and /etc/promptdesk with restricted permissions.
+2. On the host, pipe a dedicated free-tier API key from a secure source into `systemd-creds encrypt --name=gemini - /etc/promptdesk/gemini.cred`. Install [the unit](../deploy/demo/promptdesk-key.service) under /etc/systemd/system and enable it with `systemctl enable --now promptdesk-key.service`. Only the worker mounts the runtime file. On rotation restart the unit, recreate the worker to refresh the bind mount and verify a draft. Reissue the key after loss of the host.
+3. Point the three public names at the edge. Install the [site blocks](../deploy/demo/sites.caddy) once after the first healthy release. Save the previous configuration, validate the combined file and reload the running edge. Keep the admin listener disabled. Recheck other virtual hosts after any edge change.
 
-CI bakes `GIT_SHA` into each runtime image. Do not override it in Compose or the
-Dokploy environment: `/version` must identify the running image, including rollbacks.
+## Promote a release
 
-Runtime secrets belong in the existing Dokploy stack environment. See
-[`deploy/env.production.example`](../deploy/env.production.example) for names;
-never commit real values. Frontend workflow secrets are `CLOUDFLARE_API_TOKEN`
-(Pages project deployment permission) and `CLOUDFLARE_ACCOUNT_ID`.
+The Public demo workflow tests each main revision with Redis, checks types, lints and builds the product. Promotion is operator-triggered. No production SSH key is stored in Actions. With Git, gh, SSH and Bash, check out the approved main commit, set PROMPTDESK_HOST to the SSH target and run `bash deploy/demo/promote.sh` once per new revision. It checks GitHub status and streams the tracked tree. The host serializes builds, tags both images with the Git SHA and updates /opt/promptdesk/current after Compose health checks. For an interrupted transfer inspect the incomplete directory before retrying. Never overwrite a good release. An existing complete release can be rebuilt from its directory with `bash deploy/demo/release.sh`.
 
-## Push to production
+Run [the browser checks](../apps/e2e/README.md) from the workstation. Treat simulated output as a failed live-inference check. Use fictional inputs only. The release can briefly interrupt streams. EventSource reconnects and the UI polls during outages.
 
-Push to `main` starts two independent workflows:
+## Inspect and recover
 
-1. **Deploy** tests API and worker, builds both runtime images, and starts a
-   disposable Compose stack on the runner. Smoke exercises migrations for both
-   schemas and verifies the API `/version` response.
-2. After smoke succeeds, Deploy calls the existing `DOKPLOY_DEPLOY_HOOK_URL` and
-   polls public `/version` for the expected SHA and `promptdesk-api` identity.
-   Requests bypass caches and have their own timeout; overall confirmation is
-   bounded. A timeout fails the workflow; it does not prove deployment stopped
-   or rolled back. Inspect Dokploy and compare `/version` before retrying.
-3. **Pages** checks credential presence before installing dependencies, builds both
-   SPAs with production API/SSO origins, and publishes with `--branch=main`.
-   Each Pages project's configured production branch must also be `main`.
+From /opt/promptdesk/current on the host, run:
 
-API `/version` is the public release identity probe. The API has no `/health`
-route; use `/auth/me` returning 401 to check the unauthenticated auth boundary.
-The worker's `/health` reports process liveness only. None of these probes proves
-provider availability or a complete chat round trip.
-
-## Migrations and rollback
-
-Core and chat schemas, clients and roles remain separate. CI migrations use
-throwaway runner databases; they do not migrate production. Production migrations
-are an explicit operation using the existing Dokploy stack's one-shot migration
-service. Review and back up both databases first. Follow
-[`deploy/README.md`](../deploy/README.md) for the stack procedure.
-
-The Deploy workflow's `sha` input selects the source revision to check out and
-build. For rollback, select a previously verified commit and check production
-migration compatibility. `skip_migrations` exercises rollback migration skipping
-in CI only; it does not set the VPS environment.
-
-## Local
-
-```bash
-cp .env.example .env.local.docker && cp .env.local.docker .env
-docker compose up --build
+```sh
+export RELEASE=$(basename "$(pwd -P)")
+docker compose -f deploy/compose.prod.yml ps
+docker compose -f deploy/compose.prod.yml logs --since 15m worker promptdesk-api
+docker compose -f deploy/compose.prod.yml exec -T redis redis-cli GET folio:rate:daily
+docker stats --no-stream
 ```
 
-Local Compose runs its own Postgres pair and Redis. It is not a production
-deployment path. Provider requests need valid local credentials.
+Health requires a recent worker heartbeat in Redis. Inspect HTTP status, queueMs, inference latency, token usage and provider labels. A quota error pauses live generation for two minutes. Do not reset counters to bypass the budget. Review free-tier usage in AI Studio.
+
+For rollback, enter the previous known-good releases/SHA directory and run `bash deploy/demo/release.sh rollback`. This reuses retained images and the existing Redis volume. Check health, HTTPS and a browser session again. For a first-release withdrawal remove just the three site blocks, validate and reload, then stop only the promptdesk Compose project. Never restore an entire shared proxy file over later edits. Keep the previous revision and its images until verification is complete.
+
+The catalog and policy text are recoverable from Git. Redis AOF supports restart recovery. Session keys expire after 30 minutes, but AOF bytes can remain until compaction. Do not export visitor history or treat it as a durable customer archive. No demo database migration or seed runs at deploy time. Recreate empty Redis only after accepting loss of temporary sessions and accounting for quota counters.
