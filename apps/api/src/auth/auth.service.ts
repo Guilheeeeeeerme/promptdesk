@@ -61,7 +61,7 @@ export class AuthService {
       create: { name: 'PromptDesk Demo Co' },
     });
 
-    const demoEmail = 'demo@promptdesk.ferredemo.dev';
+    const demoEmail = 'demo@promptdesk.example';
     let user = await this.prisma.user.findUnique({
       where: { email: demoEmail },
       include: { company: true },

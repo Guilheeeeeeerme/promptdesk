@@ -5,8 +5,8 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 export const DEMO_COMPANY_NAME = 'PromptDesk Demo Co';
-export const DEMO_EMAIL = 'demo@promptdesk.ferredemo.dev';
-export const DEMO_AGENT_EMAIL = 'agent@promptdesk.ferredemo.dev';
+export const DEMO_EMAIL = 'demo@promptdesk.example';
+export const DEMO_AGENT_EMAIL = 'agent@promptdesk.example';
 
 const DEFAULT_DEMO_PASSWORD = 'Password123!';
 
