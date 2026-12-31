@@ -14,6 +14,10 @@ Coding-agent rules for this repository.
 - Public demo operations use .github/workflows/public-demo.yml and deploy/compose.prod.yml. See docs/DEPLOYMENT.md. Keep private platform credentials and administrative routes out of the demo.
 - Prefer the smallest sufficient change. Avoid broad refactors and full-matrix test runs unless asked.
 
+## Live
+
+Public demo hosts: `promptdesk.gflab.dev`, `promptdesk-api.gflab.dev`, `promptdesk-support.gflab.dev`. Health: `https://promptdesk-api.gflab.dev/health`. Edge: Caddy. Runtime: Compose on the Hostinger VPS. Do not treat `promptdesk.gflab.dev` as the private admin. Do not deploy this demo through the Dokploy panel.
+
 ## Hard rules
 
 | Rule | Detail |
@@ -28,8 +32,12 @@ Coding-agent rules for this repository.
 ## Verification
 
 ```bash
+# Public demo
+cd apps/demo && npm run lint && npm test
+cd apps/web && npm run build:demo && npx oxlint demo
+
+# Private platform (only if that tree was touched)
 cd apps/api && npm run prisma:generate && npm test && npm run lint
-# worker / FE: run the package scripts for the apps you touched
 ```
 
 ## Communication

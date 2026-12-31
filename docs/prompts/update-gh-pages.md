@@ -1,3 +1,5 @@
+**Status:** not the live map. Live PromptDesk hosts are `promptdesk.gflab.dev`, `promptdesk-api.gflab.dev`, and `promptdesk-support.gflab.dev`. Do not edit the `ferredemo-docs` repository in the live-docs alignment front.
+
 # Prompt: update GitHub Pages (ecosystem docs) — PromptDesk
 
 Use this when PromptDesk architecture, chat-worker / model ladder, SSO,

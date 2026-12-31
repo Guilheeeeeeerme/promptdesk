@@ -1,15 +1,13 @@
-# Observability — structured logs for the infra Loki hub
+# Observability — public demo logs
 
-Production scrapes container stdout via Grafana Alloy into Loki (24h retention).
-See the infra Tree-of-Thoughts: `docs/love-logs-tot.md` in the `infra` repo
-(branch `love-logs/observability-24h`), especially [Phase 5 — Selection](https://github.com/Guilheeeeeeerme/infra/blob/love-logs/observability-24h/docs/love-logs-tot.md#phase-5--selection).
+The live PromptDesk demo on `gflab.dev` writes structured logs to container stdout. Compose keeps a local json-file window (`max-size: 5m`, `max-file: 3`). There is no hosted log-aggregation hub on the live map.
 
-## What changed here
+## What to inspect
 
-- NestJS API and chat-worker boot with a JSON `LoggerService` (`apps/*/src/json-logger.ts`).
-- Set `SERVICE_NAME` (Compose injects `promptdesk-<service>` in production).
+- Nest-style JSON is not the public demo path. The demo API and worker log route timings, queue delay, model status, usage, and reply source.
 - Guardrails unchanged: never log chat message or guideline bodies — ids/status only (`docs/guardrails.md`).
+- Health requires a recent worker heartbeat in Redis. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-## Rollback
+## Private platform
 
-Revert this branch / drop the JsonLogger wiring; stdout becomes Nest’s default text logger. The infra hub still collects lines until Loki’s 24h TTL.
+The original NestJS API and chat-worker can still emit JSON logs for private development. That path is off the live map.
